@@ -1,6 +1,6 @@
 # MikuSpeak
 
-Write a sentence in French, in English or in both, and Hatsune Miku says it in Vocaloid 3.
+Write a sentence in English, French or in both, and Hatsune Miku says it in Vocaloid 3.
 
 **[Download MikuSpeak](https://github.com/CreaTikaa/vocaloid3-text-to-speech/releases/latest)** (Windows, nothing to install)
 
@@ -49,9 +49,15 @@ venv\Scripts\python build.py
 
 ## Licence
 
-GNU GPL version 3, because the program includes eSpeak NG. `LICENCES.txt` lists everything it contains.
+GNU GPL version 3, `LICENCES.txt` lists everything it contains.
+This is an unofficial fan-made tool. It is not affiliated with Crypton Future Media or Yamaha. 
 
-This is an unofficial fan-made tool. It is not affiliated with Crypton Future Media or Yamaha.
+## Contributing
+
+Feel free to submit PR, fork, and more. I will try to review everything fast if you have a feature you want to add for your own usage. Fully AI-powered PR are allowed if it's not complete garbage.
+
+
+---
 
 # En français
 
@@ -86,6 +92,5 @@ Pour lancer ou construire le programme à partir du code, les commandes sont plu
 
 ## Licence
 
-GNU GPL version 3, parce que le programme contient eSpeak NG. `LICENCES.txt` donne la liste de tout ce qu'il contient.
-
-C'est un outil de fan, non officiel. Il n'est lié ni à Crypton Future Media, ni à Yamaha.
+GNU GPL version 3, `LICENCES.txt` donne la liste de tout ce qu'il contient.
+C'est un outil fan-made, non officiel. Il n'est lié ni à Crypton Future Media, ni à Yamaha.
