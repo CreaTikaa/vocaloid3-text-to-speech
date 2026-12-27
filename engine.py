@@ -81,6 +81,8 @@ MIN_NOTE_MS = 90                        # en dessous, la syllabe devient incompr
 LEAD_IN_MS = 500                        # Miku coupe la consonne si la phrase commence au tout début
 WORD_GAP_MS = 130                       # espace entre les mots (réglable dans la fenêtre)
 SMALLEST_GAP_MS = 20                    # sous 120 ms environ, Vocaloid relie les notes : mots serrés, sans vrai silence
+QUESTION_RISE = 4                       # demi-tons : la dernière syllabe d'une question monte au-dessus de la précédente
+EXCLAIM_RANGE, EXCLAIM_LIFT = 1.6, 1    # « ! » : mélodie plus ample, et un peu plus haute
 LIAISONS = {"z": "sxz", "t": "td", "n": "n"}    # « les_enfants » : ce son s'écrit à la fin du mot d'avant
 
 # --------------------------------------------------------------------------- constantes VOCALOID3
@@ -140,6 +142,7 @@ class Syllable:
     pitch: float        # demi-tons par rapport à la moyenne
     last: bool = False  # suivie d'une pause
     spaced: bool = False    # commence un mot, après un autre
+    mark: str = ""      # « ? » ou « ! » si son groupe de mots finit ainsi
     lang: str = "fr"
 
 
@@ -151,6 +154,7 @@ class Note:
     lyric: str
     phonemes: str
     velocity: int = 64      # plus bas = consonne plus longue
+    accent: int = 50        # force de l'attaque, de 0 à 100
     lang: str = "fr"
 
 
@@ -227,12 +231,18 @@ def reader() -> Reader:
 
 # --------------------------------------------------------------------------- phrase -> syllabes
 
+ENDINGS = "com|fr|net|org|io|tv|gg|be|ch|ca|eu|co|uk|app|dev|pdf|txt|exe|zip|mp3|mp4|png|jpg|html|js|py"
+ABBREVIATIONS = {"mr", "mrs", "ms", "dr", "st", "vs", "etc", "ex", "cf", "env", "av", "bd", "jr", "sr", "no", "tel", "tél"}
+
+
 def clean_text(text: str) -> str:
     """Sans emoji ni caractère invisible. Un retour à la ligne sans ponctuation compte comme une petite pause."""
     text = unicodedata.normalize("NFC", text)       # « é » en un seul caractère, même copié d'un PDF ou d'un Mac
     text = re.sub("[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b-\u200f\u2600-\u27bf\u2b00-\u2bff\ud800-\udfff\ufe0f\ufffe\uffff"
                   "\U0001f000-\U0010ffff]", " ", text).strip()
     text = re.sub(r"([^\s.,;:!?…])\s*\n\s*", r"\1, ", text)
+    text = re.sub(r"(?<=[^\W\d_])([,;!?…]+)(?=[^\W_])|(?<=\d)([;!?…]+)(?=[^\W_])", r"\1\2 ", text)     # « salut,ça va?oui »
+    text = re.sub(rf"([^\W\d_]{{2}}\.)(?=[^\W\d_]{{2}})(?!(?:{ENDINGS})\b)", r"\1 ", text)           # « ok.on y va »
     return re.sub(r"\s+", " ", text)
 
 
@@ -427,11 +437,26 @@ def pitch_at(audio, sample_rate: int, ms: float) -> float | None:
     return rate / (best + shift)
 
 
+def full_stops(text: str) -> str:
+    """« ok. on y va » : eSpeak ne s'arrête au point que devant une majuscule. Même longueur : les positions restent."""
+    def capital(m):
+        big = m[3].upper()
+        return m[0] if m[1].lower() in ABBREVIATIONS or len(big) != 1 else m[1] + m[2] + big
+
+    return re.sub(r"(?<![^\s\W])(?<![.'’-])\b([^\W\d_]{2,}|\d+)(\.[)\"»”]* [(\"«“]*)([^\W\d_])", capital, text)
+
+
+def ending(text: str, start: int, stop: int) -> str:
+    """Le « ? » ou le « ! » entre le dernier mot d'un groupe et le groupe suivant."""
+    found = re.search(r"[?!]+", text[start:stop])
+    return "" if not found else "?" if "?" in found[0] else "!"
+
+
 def listen(spoken: str, lang: str, speed: float) -> tuple[list[list[Sound]], array.array]:
     """Toute la phrase lue par une des deux voix : groupes de sons, et signal audio."""
     wanted = BASE_RATE[lang] * speed
     pace = max(SLOWEST_RATE, wanted)
-    events, audio = reader().read(spoken, lang, pace)
+    events, audio = reader().read(full_stops(spoken), lang, pace)
     phrases = to_phrases(events, len(audio) / reader().sample_rate * 1000, lang, 80 * BASE_RATE[lang] / pace)
     for sound in (s for sounds in phrases for s in sounds):
         sound.lang, sound.heard = lang, (sound.start + sound.end) / 2
@@ -487,7 +512,9 @@ def to_syllables(text: str, lang: str, speed: float = 1.0, apart: bool = True,
     result, seen = [], set()
     starts = sorted({whole_word(spoken, s.word)[0] for sounds in phrases for s in sounds if s.vowel}
                     | {start for start, _, _ in runs})
-    for sounds in phrases:
+    for i, sounds in enumerate(phrases):
+        mark = ending(spoken, whole_word(spoken, sounds[-1].word)[0],
+                      whole_word(spoken, phrases[i + 1][0].word)[0] if i + 1 < len(phrases) else len(spoken))
         sounds = [s for before, s in zip([None, *sounds], sounds) if not (      # « vingt-trois » : un seul t
             before and not s.vowel and before.symbols == s.symbols
             and not (apart and whole_word(spoken, before.word)[0] != whole_word(spoken, s.word)[0]))]
@@ -526,7 +553,7 @@ def to_syllables(text: str, lang: str, speed: float = 1.0, apart: bool = True,
             result.append(Syllable(
                 " ".join([*onset, symbols, *coda[:5]]), lyric[:32], sounds[v].start,
                 sounds[-1].end if last else sounds[vowels[n + 1]].start,
-                pitch_at(readings[x][1], rate, sounds[v].heard) or 0, last, spaced, x))
+                pitch_at(readings[x][1], rate, sounds[v].heard) or 0, last, spaced, mark, x))
     if not result:
         raise MikuError(tr("Je n'ai trouvé aucune syllabe à chanter dans ce texte.",
                            "There is no syllable to sing in this text."))
@@ -545,6 +572,20 @@ def too_long() -> MikuError:
                         "Text too long: Tiny VOCALOID3 stops at 17 measures. Split it into several sentences."))
 
 
+def punctuate(syllables: list[Syllable]) -> list[float]:
+    """La mélodie, avec la montée des questions et l'élan des exclamations, qu'eSpeak marque peu en français."""
+    pitches = []
+    for before, s in zip([None, *syllables], syllables):
+        pitch = s.pitch
+        if s.mark == "!":
+            pitch = pitch * EXCLAIM_RANGE + EXCLAIM_LIFT
+        elif s.mark == "?" and s.last:
+            alone = before is None or before.last       # « Quoi ? » : rien avant lui dans son groupe
+            pitch = max(0, 0 if alone else before.pitch) + QUESTION_RISE
+        pitches.append(max(-12.0, min(12.0, pitch)))
+    return pitches
+
+
 def spoken_notes(syllables: list[Syllable], pitch: int, gap: float = 0) -> tuple[list[Note], int]:
     """Rythme et intonation d'une phrase parlée."""
     delay, spans = LEAD_IN_MS - syllables[0].start, []
@@ -560,9 +601,10 @@ def spoken_notes(syllables: list[Syllable], pitch: int, gap: float = 0) -> tuple
         raise too_long()
     per_ms = bpm * TICKS_PER_BEAT / 60000
     notes = []
-    for s, (start, length) in zip(syllables, spans):
+    for s, height, (start, length) in zip(syllables, punctuate(syllables), spans):
         first, last = round(start * per_ms), round((start + length) * per_ms)
-        notes.append(Note(first, last - first, pitch + round(s.pitch), s.lyric, s.phonemes, lang=s.lang))
+        notes.append(Note(first, last - first, pitch + round(height), s.lyric, s.phonemes,
+                          accent=100 if s.mark == "!" else 50, lang=s.lang))
     return notes, bpm
 
 
@@ -574,7 +616,7 @@ def flat_notes(syllables: list[Syllable], pitch: int, speed: float = 1.0, gap: f
         for s in syllables:
             if s.spaced and notes[-1].tick + unit == tick:      # le mot d'avant finit plus tôt, la grille ne bouge pas
                 notes[-1].length -= min(unit // 2, round(gap * bpm * TICKS_PER_BEAT / 60000))
-            notes.append(Note(tick, unit, pitch, s.lyric, s.phonemes, lang=s.lang))
+            notes.append(Note(tick, unit, pitch, s.lyric, s.phonemes, accent=100 if s.mark == "!" else 50, lang=s.lang))
             tick += unit
             if s.last:                              # silence, puis reprise sur un temps
                 tick = math.ceil((tick + unit) / (2 * unit)) * 2 * unit
@@ -622,7 +664,7 @@ def notes_xml(notes: list[Note]) -> str:
         f"<note><posTick>{n.tick}</posTick><durTick>{n.length}</durTick><noteNum>{n.pitch}</noteNum>"
         f"<velocity>{n.velocity}</velocity><lyric>{cdata(n.lyric)}</lyric>"
         f'<phnms lock="1">{cdata(n.phonemes)}</phnms>'
-        f"<noteStyle>{attributes(**STYLE, vibLen=0, vibType=0)}</noteStyle></note>\n" for n in notes)
+        f"<noteStyle>{attributes(**{**STYLE, 'accent': n.accent}, vibLen=0, vibType=0)}</noteStyle></note>\n" for n in notes)
 
 
 def part_xml(notes: list[Note], start: int, length: int, bank: int = SINGER_BANK, program: int = 0) -> str:
@@ -796,7 +838,7 @@ def add_notes(path: Path, notes: list[Note], bpm: int, spoken: bool) -> str:
             a, b = at(a * ms), at(b * ms)
         else:
             a, b = start + a, start + b
-        placed.append(Note(a, max(1, b - a), n.pitch, n.lyric, n.phonemes, n.velocity))
+        placed.append(Note(a, max(1, b - a), n.pitch, n.lyric, n.phonemes, n.velocity, n.accent))
     end = placed[-1].tick + placed[-1].length
     measure = children(root, "masterTrack/timeSig")[0]
     intro = number(children(root, "masterTrack")[0], "preMeasure") * number(measure, "nume") * 1920 // number(measure, "denomi")

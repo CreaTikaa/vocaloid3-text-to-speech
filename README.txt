@@ -1,5 +1,5 @@
-﻿MikuSpeak 1.1.1
-===============
+﻿MikuSpeak 1.2
+=============
 
 Tu écris une phrase en français, en anglais ou dans les deux, et Hatsune Miku la dit dans Vocaloid 3.
 English text below.
@@ -17,7 +17,7 @@ Comment faire
 1. Mets « MikuSpeak.exe » où tu veux, puis double-clique dessus. Il n'y a rien à installer.
 2. Écris ta phrase, en français, en anglais ou dans les deux. Ses notes s'affichent pendant que tu écris.
    Les mots anglais sont en violet. Si un mot est dans la mauvaise langue, clique dessus dans les notes.
-3. Choisis la mélodie. « Parlée » suit l'intonation d'une voix. « Notes à plat » met toutes les syllabes
+3. Choisis la mélodie. « Parlée » suit l'intonation d'une voix : une question monte à la fin. « Notes à plat » met toutes les syllabes
    à la même hauteur, et tu dessines la mélodie dans Vocaloid.
 4. Règle la vitesse, la hauteur et l'espace entre les mots.
    Un double-clic sur un curseur le remet à sa position de départ.
@@ -91,7 +91,7 @@ How to use it
 1. Put "MikuSpeak.exe" anywhere you like and double-click it. There is nothing to install.
 2. Write your sentence, in French, in English or in both. Its notes appear while you type.
    English words are purple. If a word is in the wrong language, click it in the notes.
-3. Choose the melody. "Spoken" follows the intonation of a voice. "Flat notes" puts every syllable
+3. Choose the melody. "Spoken" follows the intonation of a voice: a question rises at the end. "Flat notes" puts every syllable
    at the same pitch, and you draw the melody in Vocaloid.
 4. Set the speed, the pitch and the space between words.
    Double-click a slider to put it back where it was at first.

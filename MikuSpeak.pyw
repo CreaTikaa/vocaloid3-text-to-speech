@@ -30,7 +30,7 @@ import update
 from engine import tr
 from preview import Preview
 
-VERSION = "1.1.1"
+VERSION = "1.2"
 HERE = Path(__file__).resolve().parent
 SETTINGS = Path(os.environ.get("APPDATA") or Path.home()) / "MikuSpeak" / "settings.json"
 ESPEAK_URL = "https://github.com/espeak-ng/espeak-ng"
@@ -473,7 +473,7 @@ class App(ctk.CTk):
     def settings(self) -> tuple:
         """Dans l'ordre de miku.make_notes."""
         text = self.text.get("1.0", "end-1c")
-        words = {miku.bare(w) for w in text.split()}
+        words = {miku.bare(w) for w in miku.clean_text(text).split()}
         return (text, self.lang.value, self.melody.value == "spoken", self.speed.value / 100, self.pitch.value,
                 self.gap.value, tuple(sorted((w, x) for w, x in self.forced.items() if w in words)))
 

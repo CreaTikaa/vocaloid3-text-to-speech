@@ -1,4 +1,4 @@
-﻿Licences de / of MikuSpeak 1.1.1
+﻿Licences de / of MikuSpeak 1.2
 ==============================
 
 MikuSpeak est un logiciel libre. Tu peux l'utiliser, le modifier et le partager selon la licence

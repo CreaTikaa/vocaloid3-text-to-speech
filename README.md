@@ -9,6 +9,7 @@ Write a sentence in French, in English or in both, and Hatsune Miku says it in V
 ![The MikuSpeak window](screenshot.png)
 
 - The sentence appears as notes while you type. English words are purple. Click a word in the notes to change its language.
+- Punctuation counts: commas and full stops pause, a question rises at the end, and an exclamation has more energy.
 - **Listen** plays the real Vocaloid sound without opening Vocaloid on screen.
 - **Create in Vocaloid** makes the `.vsqx` file and opens it in Tiny VOCALOID3.
 - **Save as** and **Open** keep a sentence with its settings.
@@ -59,6 +60,7 @@ Tu écris une phrase en français, en anglais ou dans les deux, et Hatsune Miku 
 **[Télécharger MikuSpeak](https://github.com/CreaTikaa/vocaloid3-text-to-speech/releases/latest)** (Windows, rien à installer)
 
 - La phrase s'affiche en notes pendant que tu écris. Les mots anglais sont en violet. Clique sur un mot dans les notes pour changer sa langue.
+- La ponctuation compte : les virgules et les points font une pause, une question monte à la fin, une exclamation a plus d'élan.
 - **Écouter** joue le vrai son de Vocaloid sans ouvrir Vocaloid à l'écran.
 - **Créer dans Vocaloid** fabrique le fichier `.vsqx` et l'ouvre dans Tiny VOCALOID3.
 - **Enregistrer sous** et **Ouvrir** gardent une phrase avec ses réglages.
