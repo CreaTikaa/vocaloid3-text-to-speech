@@ -30,7 +30,7 @@ import update
 from engine import tr
 from preview import Preview
 
-VERSION = "1.1"
+VERSION = "1.1.1"
 HERE = Path(__file__).resolve().parent
 SETTINGS = Path(os.environ.get("APPDATA") or Path.home()) / "MikuSpeak" / "settings.json"
 ESPEAK_URL = "https://github.com/espeak-ng/espeak-ng"
@@ -791,15 +791,18 @@ class App(ctk.CTk):
             self.quiet()
             self.lock("update")
             self.show(tr("Téléchargement de la mise à jour…", "Downloading the update…"))
-            self.background("update", update.install, self.release)
+            self.background("update", update.download, self.release)
 
     def after_update(self, job, error):
         if error:
             self.finish(error=error)
             return
-        self.job = None
         self.remember()
-        self.end(restart=True)
+        self.tidy()
+        try:
+            update.replace_and_restart()            # n'en revient que si l'échange a échoué
+        except miku.MikuError as e:
+            self.finish(error=e)
 
     @staticmethod
     def explain(error: Exception) -> str:
@@ -851,15 +854,16 @@ class App(ctk.CTk):
         else:
             self.end()
 
-    def end(self, restart: bool = False):
+    def tidy(self):
         self.quiet()
         for kind in ("vsqx", "wav", "raw.wav"):
             try:
                 Path(tempfile.gettempdir(), "MikuSpeak", f"{os.getpid()}.{kind}").unlink(missing_ok=True)
             except OSError:
                 pass
-        if restart:
-            update.restart()
+
+    def end(self):
+        self.tidy()
         self.over = True
         self.destroy()                              # le Vocaloid invisible se ferme avec le programme
 

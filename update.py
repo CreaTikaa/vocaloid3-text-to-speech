@@ -51,40 +51,60 @@ def newer_than(version: str) -> dict | None:
     return None
 
 
-def install(release: dict) -> None:
-    """Télécharge, vérifie, puis échange les deux exe. En cas d'échec, la version actuelle reste en place."""
+def _beside(ending: str) -> Path:
     exe = Path(sys.executable)
-    new, old = exe.with_name(exe.name + ".new"), exe.with_name(exe.name + ".old")
+    return exe.with_name(exe.name + ending)
+
+
+def _refused(e: OSError) -> MikuError:
+    return MikuError(tr(f"Impossible d'écrire dans le dossier de MikuSpeak ({e.strerror}). Télécharge la mise à jour sur GitHub.",
+                        f"Cannot write to the MikuSpeak folder ({e.strerror}). Download the update from GitHub."))
+
+
+def download(release: dict) -> None:
+    """Télécharge le nouvel exe à côté de l'actuel, et le vérifie."""
+    new = _beside(".new")
     try:
+        new.write_bytes(b"")                # dossier protégé : autant le savoir avant de télécharger
         _curl("-o", str(new), release["url"], seconds=300)
         if hashlib.sha256(new.read_bytes()).hexdigest() != release["sha256"]:
             raise MikuError(tr("Le fichier téléchargé est abîmé. La version actuelle reste en place.",
                                "The downloaded file is damaged. The current version stays in place."))
+    except OSError as e:
+        new.unlink(missing_ok=True)
+        raise _refused(e) from e
+    except MikuError:
+        new.unlink(missing_ok=True)
+        raise
+
+
+def replace_and_restart() -> None:
+    """Échange les deux exe, lance le nouveau et s'arrête net. En cas d'échec, la version actuelle reste en place.
+
+    Le programme lit ses propres modules dans son exe, au moment où il en a besoin : après l'échange, il lirait
+    ceux de la nouvelle version. Il ne doit donc plus rien faire d'autre que partir."""
+    exe, new, old = Path(sys.executable), _beside(".new"), _beside(".old")
+    environment = {**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"}      # sinon il réutiliserait nos fichiers dépliés
+    ctypes.windll.kernel32.SetDllDirectoryW(None)
+    try:
         old.unlink(missing_ok=True)
         exe.rename(old)                     # Windows permet de renommer un programme ouvert, pas de l'effacer
         try:
             new.rename(exe)
+            subprocess.Popen([str(exe)], cwd=exe.parent, env=environment)
         except OSError:
+            exe.unlink(missing_ok=True)
             old.rename(exe)
             raise
     except OSError as e:
-        raise MikuError(tr(f"Impossible d'écrire dans le dossier de MikuSpeak ({e.strerror}). Télécharge la mise à jour "
-                           "sur GitHub.", f"Cannot write to the MikuSpeak folder ({e.strerror}). Download the update from GitHub.")) from e
-    finally:
-        new.unlink(missing_ok=True)
-
-
-def restart() -> None:
-    ctypes.windll.kernel32.SetDllDirectoryW(None)
-    subprocess.Popen([sys.executable], cwd=Path(sys.executable).parent,
-                     env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"})     # sinon il réutiliserait nos fichiers dépliés
+        raise _refused(e) from e
+    os._exit(0)
 
 
 def clean() -> None:
     """Efface l'ancienne version, une fois qu'elle s'est refermée."""
     if FROZEN:
-        exe = Path(sys.executable)
         try:
-            exe.with_name(exe.name + ".old").unlink(missing_ok=True)
+            _beside(".old").unlink(missing_ok=True)
         except OSError:
             pass                            # encore ouverte : ce sera pour la prochaine fois
