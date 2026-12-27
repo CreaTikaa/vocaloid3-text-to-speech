@@ -1,11 +1,11 @@
-﻿Licences de / of Miku Phrases 1.0
-=================================
+﻿Licences de / of MikuSpeak 1.1
+==============================
 
-Miku Phrases est un logiciel libre. Tu peux l'utiliser, le modifier et le partager selon la licence
+MikuSpeak est un logiciel libre. Tu peux l'utiliser, le modifier et le partager selon la licence
 GNU GPL, version 3 ou ultérieure (texte 1). Il est fourni sans aucune garantie.
 Son code est dans le dossier « source » du zip.
 
-Miku Phrases is free software. You can use it, change it and share it under the GNU GPL,
+MikuSpeak is free software. You can use it, change it and share it under the GNU GPL,
 version 3 or later (text 1). It comes without any warranty.
 Its code is in the "source" folder of the zip.
 
@@ -38,6 +38,12 @@ Python 3.12.6, with Tcl/Tk and the libraries that come with them (text 6)
 Microsoft Visual C++ runtime: MSVCP140.dll, VCRUNTIME140.dll and VCRUNTIME140_1.dll
     These files are unchanged. Text 6 has the conditions, under "Additional Conditions for this
     Windows binary build".
+
+FrequencyWords, word lists for French and English: CC BY-SA 4.0
+    Copyright Hermit Dave, made from the OpenSubtitles 2018 corpus
+    https://github.com/hermitdave/FrequencyWords
+    https://creativecommons.org/licenses/by-sa/4.0/
+    Changed: only the 30,000 most common words of each language are kept.
 
 PyInstaller 6.22.3 makes the exe. Its licence allows it to package programs under any licence.
     https://pyinstaller.org
