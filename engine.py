@@ -83,7 +83,8 @@ WORD_GAP_MS = 130                       # espace entre les mots (réglable dans 
 SMALLEST_GAP_MS = 20                    # sous 120 ms environ, Vocaloid relie les notes : mots serrés, sans vrai silence
 QUESTION_RISE = 4                       # demi-tons : la dernière syllabe d'une question monte au-dessus de la précédente
 EXCLAIM_RANGE, EXCLAIM_LIFT = 1.6, 1    # « ! » : mélodie plus ample, et un peu plus haute
-LIAISONS = {"z": "sxz", "t": "td", "n": "n"}    # « les_enfants » : ce son s'écrit à la fin du mot d'avant
+LIAISONS = {"t": "td", "n": "n"}        # « petit_ami » : ce son s'écrit à la fin du mot d'avant (pour le z : unlink)
+REAL_Z = {"merguez"}                    # mots en -ez dont le z se prononce
 
 # --------------------------------------------------------------------------- constantes VOCALOID3
 
@@ -413,7 +414,7 @@ def next_word_size(between: list[Sound], word: int, text: str, lang: str) -> int
     start = whole_word(text, word)[0]
     own = sum(whole_word(text, s.word)[0] == start for s in between)
     if lang == "fr" and len(between) > own and all(s.symbols in ("j", "w") for s in between[len(between) - own:]):
-        linking = between[-own - 1]                 # « les | zenfants », mais « plage | en »
+        linking = between[-own - 1]                 # « petit | tami », mais « plage | en »
         letter = whole_word(text, linking.word)[1][-1:].lower()
         if letter and (letter in LIAISONS.get(linking.symbols, "") or linking.symbols in LIAISONS and letter.isdigit()):
             own += 1
@@ -446,6 +447,27 @@ def full_stops(text: str) -> str:
     return re.sub(r"(?<![^\s\W])(?<![.'’-])\b([^\W\d_]{2,}|\d+)(\.[)\"»”]* [(\"«“]*)([^\W\d_])", capital, text)
 
 
+def silent_z(word: str) -> bool:
+    """« après », « deux », « chez », « 3 » : leur z n'existe qu'en liaison. Pas « gaz », ni « treize »."""
+    word = word.lower()
+    if number := re.search(r"\d+$", word):
+        last = int(number[0][-2:])
+        return last % 10 != 6 and last not in (10, 70, 90) and last not in {*range(11, 17), *range(71, 77), *range(91, 97)}
+    if re.search(r"\b[ds]ix$", word):                # « diz | ans » : sans z, on entendrait « di ans »
+        return False
+    return word.endswith(("s", "x", "ez")) and word not in REAL_Z
+
+
+def unlink(text: str, phrases: list[list[Sound]]) -> None:
+    """Pas de liaison en z : « après | un », et non « après | zun »."""
+    for sounds in phrases:
+        for before, after in list(zip(sounds, sounds[1:])):
+            if before.symbols == "z":
+                start, word = whole_word(text, before.word)
+                if start != whole_word(text, after.word)[0] and silent_z(word):
+                    sounds.remove(before)
+
+
 def ending(text: str, start: int, stop: int) -> str:
     """Le « ? » ou le « ! » entre le dernier mot d'un groupe et le groupe suivant."""
     found = re.search(r"[?!]+", text[start:stop])
@@ -456,8 +478,13 @@ def listen(spoken: str, lang: str, speed: float) -> tuple[list[list[Sound]], arr
     """Toute la phrase lue par une des deux voix : groupes de sons, et signal audio."""
     wanted = BASE_RATE[lang] * speed
     pace = max(SLOWEST_RATE, wanted)
-    events, audio = reader().read(full_stops(spoken), lang, pace)
+    written = full_stops(spoken)
+    if lang == "fr":
+        written = re.sub(r"(?<=\w\w-)y\b", "i", written)       # « vas-y » : eSpeak lit « vas i grec »
+    events, audio = reader().read(written, lang, pace)
     phrases = to_phrases(events, len(audio) / reader().sample_rate * 1000, lang, 80 * BASE_RATE[lang] / pace)
+    if lang == "fr":
+        unlink(spoken, phrases)
     for sound in (s for sounds in phrases for s in sounds):
         sound.lang, sound.heard = lang, (sound.start + sound.end) / 2
         sound.start, sound.end = sound.start * pace / wanted, sound.end * pace / wanted
