@@ -1,4 +1,4 @@
-﻿MikuSpeak 1.2.1
+﻿MikuSpeak 1.2.2
 ===============
 
 Tu écris une phrase en français, en anglais ou dans les deux, et Hatsune Miku la dit dans Vocaloid 3.

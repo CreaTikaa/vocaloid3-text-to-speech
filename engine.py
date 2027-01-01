@@ -82,6 +82,7 @@ LEAD_IN_MS = 500                        # Miku coupe la consonne si la phrase co
 WORD_GAP_MS = 130                       # espace entre les mots (réglable dans la fenêtre)
 SMALLEST_GAP_MS = 20                    # sous 120 ms environ, Vocaloid relie les notes : mots serrés, sans vrai silence
 QUESTION_RISE = 4                       # demi-tons : la dernière syllabe d'une question monte au-dessus de la précédente
+STATEMENT_RISE = 1                      # demi-tons : pareil pour la fin d'une phrase affirmative
 EXCLAIM_RANGE, EXCLAIM_LIFT = 1.6, 1    # « ! » : mélodie plus ample, et un peu plus haute
 LIAISONS = {"t": "td", "n": "n"}        # « petit_ami » : ce son s'écrit à la fin du mot d'avant (pour le z : unlink)
 REAL_Z = {"merguez"}                    # mots en -ez dont le z se prononce
@@ -143,7 +144,7 @@ class Syllable:
     pitch: float        # demi-tons par rapport à la moyenne
     last: bool = False  # suivie d'une pause
     spaced: bool = False    # commence un mot, après un autre
-    mark: str = ""      # « ? » ou « ! » si son groupe de mots finit ainsi
+    mark: str = ""      # « ? », « ! » ou « . » si son groupe de mots finit une phrase
     lang: str = "fr"
 
 
@@ -469,9 +470,11 @@ def unlink(text: str, phrases: list[list[Sound]]) -> None:
 
 
 def ending(text: str, start: int, stop: int) -> str:
-    """Le « ? » ou le « ! » entre le dernier mot d'un groupe et le groupe suivant."""
+    """Ce qui finit la phrase entre le dernier mot d'un groupe et le groupe suivant. Vide après une virgule."""
     found = re.search(r"[?!]+", text[start:stop])
-    return "" if not found else "?" if "?" in found[0] else "!"
+    if found:
+        return "?" if "?" in found[0] else "!"
+    return "." if stop == len(text) or re.search(r"(?<!\.)\.[)\"»” ]*[(\"«“ ]*$", text[start:stop]) else ""
 
 
 def listen(spoken: str, lang: str, speed: float) -> tuple[list[list[Sound]], array.array]:
@@ -600,7 +603,7 @@ def too_long() -> MikuError:
 
 
 def punctuate(syllables: list[Syllable]) -> list[float]:
-    """La mélodie, avec la montée des questions et l'élan des exclamations, qu'eSpeak marque peu en français."""
+    """La mélodie, avec la fin des phrases qui monte et l'élan des exclamations."""
     pitches = []
     for before, s in zip([None, *syllables], syllables):
         pitch = s.pitch
@@ -609,6 +612,8 @@ def punctuate(syllables: list[Syllable]) -> list[float]:
         elif s.mark == "?" and s.last:
             alone = before is None or before.last       # « Quoi ? » : rien avant lui dans son groupe
             pitch = max(0, 0 if alone else before.pitch) + QUESTION_RISE
+        elif s.mark == "." and s.last and before and not (before.last and before.mark):     # « Oui. » : une seule syllabe
+            pitch = round(pitches[-1]) + STATEMENT_RISE
         pitches.append(max(-12.0, min(12.0, pitch)))
     return pitches
 

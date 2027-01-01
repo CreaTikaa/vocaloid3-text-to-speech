@@ -30,7 +30,7 @@ import update
 from engine import tr
 from preview import Preview
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 HERE = Path(__file__).resolve().parent
 SETTINGS = Path(os.environ.get("APPDATA") or Path.home()) / "MikuSpeak" / "settings.json"
 ESPEAK_URL = "https://github.com/espeak-ng/espeak-ng"
