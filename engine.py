@@ -740,8 +740,8 @@ def fingerprint(notes) -> str:
     return hashlib.sha256(repr([(int(a), int(b), int(c), d) for a, b, c, d in notes]).encode()).hexdigest()[:16]
 
 
-def file_stem(text: str, folder: Path) -> str:
-    """« Bonjour, ça va ? » -> « Bonjour, ça va », puis « Bonjour, ça va (2) »."""
+def file_stem(text: str, folder: Path | None = None) -> str:
+    """« Bonjour, ça va ? » -> « Bonjour, ça va », puis « Bonjour, ça va (2) » s'il est déjà dans ce dossier."""
     stem = " ".join(re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", clean_text(text)).split())
     if len(stem) > 60:
         stem = stem[:60].rsplit(" ", 1)[0]
@@ -749,7 +749,7 @@ def file_stem(text: str, folder: Path) -> str:
     if re.match(r"(?i)(con|prn|aux|nul|com\d|lpt\d)\s*(\.|$)", stem):     # noms interdits par Windows 10
         stem = "_" + stem
     candidate, n = stem, 2
-    while (folder / f"{candidate}.vsqx").exists():
+    while folder and (folder / f"{candidate}.vsqx").exists():
         candidate, n = f"{stem} ({n})", n + 1
     return candidate
 

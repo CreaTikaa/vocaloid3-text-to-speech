@@ -9,8 +9,9 @@ Write a sentence in English, French or in both, and Hatsune Miku says it in Voca
 ![The MikuSpeak window](screenshot.png)
 
 - The sentence appears as notes while you type. English words are purple. Click a word in the notes to change its language.
-- Punctuation counts: commas and full stops pause, a question rises at the end, and an exclamation has more energy.
+- Punctuation counts: commas and full stops pause, a question rises at the end, a statement rises very slightly, and an exclamation has more energy.
 - **Listen** plays the real Vocaloid sound without opening Vocaloid on screen.
+- **Export as WAV** saves that sound to a file.
 - **Create in Vocaloid** makes the `.vsqx` file and opens it in Tiny VOCALOID3.
 - **Save as** and **Open** keep a sentence with its settings.
 - **Add to a project** puts the sentence after the last note of an existing Vocaloid 3 project. The previous version is kept as `.bak`.
@@ -28,7 +29,7 @@ The exe has no paid signature, so Windows may warn the first time. Click "More i
 ## Limits
 
 - Miku sings with her English voice, so she keeps an English accent in French.
-- "Listen" needs your own Vocaloid to be closed: Windows only allows one at a time.
+- "Listen" and "Export as WAV" need your own Vocaloid to be closed: Windows only allows one at a time.
 - Tiny VOCALOID3 opens one track with one part, and stops at 17 measures. That is about 3 minutes of speech.
 
 ## Run it from the code
@@ -66,8 +67,9 @@ Tu écris une phrase en français, en anglais ou dans les deux, et Hatsune Miku 
 **[Télécharger MikuSpeak](https://github.com/CreaTikaa/vocaloid3-text-to-speech/releases/latest)** (Windows, rien à installer)
 
 - La phrase s'affiche en notes pendant que tu écris. Les mots anglais sont en violet. Clique sur un mot dans les notes pour changer sa langue.
-- La ponctuation compte : les virgules et les points font une pause, une question monte à la fin, une exclamation a plus d'élan.
+- La ponctuation compte : les virgules et les points font une pause, une question monte à la fin, une affirmation monte à peine, une exclamation a plus d'élan.
 - **Écouter** joue le vrai son de Vocaloid sans ouvrir Vocaloid à l'écran.
+- **Exporter en WAV** enregistre ce son dans un fichier.
 - **Créer dans Vocaloid** fabrique le fichier `.vsqx` et l'ouvre dans Tiny VOCALOID3.
 - **Enregistrer sous** et **Ouvrir** gardent une phrase avec ses réglages.
 - **Ajouter à un projet** met la phrase après la dernière note d'un projet Vocaloid 3 existant. L'ancienne version est gardée en `.bak`.
@@ -85,7 +87,7 @@ L'exe n'a pas de signature payante, Windows peut donc t'avertir au premier lance
 ## Limites
 
 - Miku chante avec sa voix anglaise. Elle garde donc un accent anglais en français.
-- « Écouter » demande que ton Vocaloid soit fermé : Windows n'en accepte qu'un à la fois.
+- « Écouter » et « Exporter en WAV » demandent que ton Vocaloid soit fermé : Windows n'en accepte qu'un à la fois.
 - Tiny VOCALOID3 n'ouvre qu'une piste avec une partie, et s'arrête à 17 mesures. Cela fait environ 3 minutes de parole.
 
 Pour lancer ou construire le programme à partir du code, les commandes sont plus haut.

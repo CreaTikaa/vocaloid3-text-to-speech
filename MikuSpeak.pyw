@@ -15,6 +15,7 @@ import json
 import math
 import os
 import queue
+import shutil
 import tempfile
 import threading
 import tkinter as tk
@@ -30,7 +31,7 @@ import update
 from engine import tr
 from preview import Preview
 
-VERSION = "1.2.2"
+VERSION = "1.3"
 HERE = Path(__file__).resolve().parent
 SETTINGS = Path(os.environ.get("APPDATA") or Path.home()) / "MikuSpeak" / "settings.json"
 ESPEAK_URL = "https://github.com/espeak-ng/espeak-ng"
@@ -272,7 +273,7 @@ class App(ctk.CTk):
         self.iconbitmap(str(HERE / "icon.ico"))
         self.iconbitmap(default=str(HERE / "icon.ico"))
         self.geometry("660x640")
-        self.minsize(600, 590)
+        self.minsize(620, 590)
         self.protocol("WM_DELETE_WINDOW", self.leave)
 
         faces = set(tkfont.families())
@@ -385,6 +386,7 @@ class App(ctk.CTk):
         files = ctk.CTkFrame(console, fg_color="transparent")
         files.grid(row=6, column=0, columnspan=3, sticky="ew", pady=(10, 0))
         for command, fr, en in ((self.open_project, "Ouvrir…", "Open…"), (self.save_project, "Enregistrer sous…", "Save as…"),
+                                (self.export_wav, "Exporter en WAV…", "Export as WAV…"),
                                 (self.add_to_project, "Ajouter à un projet…", "Add to a project…"),
                                 (self.open_folder, "Dossier des phrases", "Sentences folder")):
             self.link(files, command, fr, en).pack(side="left", padx=(0, 6))
@@ -531,7 +533,7 @@ class App(ctk.CTk):
             try:
                 if kind == "create":
                     result = miku.create(*settings)[0]
-                elif kind in ("save", "render"):
+                elif kind in ("save", "render", "export"):
                     miku.write_project(job[2], *settings)
                 elif kind == "add":
                     result = miku.make_notes(*settings)
@@ -646,6 +648,9 @@ class App(ctk.CTk):
         if self.sound and self.sound[0] == self.settings():
             self.start_sound()
             return
+        self.make_sound("render")
+
+    def make_sound(self, kind: str):
         problem = miku.missing()
         if problem:
             self.show(problem, ALERT)
@@ -653,7 +658,7 @@ class App(ctk.CTk):
         folder = Path(tempfile.gettempdir(), "MikuSpeak")
         folder.mkdir(exist_ok=True)
         self.asked = self.settings()
-        self.begin("render", tr("Vocaloid prépare le son…", "Vocaloid is making the sound…"), folder / f"{os.getpid()}.vsqx")
+        self.begin(kind, tr("Vocaloid prépare le son…", "Vocaloid is making the sound…"), folder / f"{os.getpid()}.vsqx")
 
     def after_render(self, job, result):
         if isinstance(result, Exception):
@@ -664,10 +669,8 @@ class App(ctk.CTk):
     def render(self, project: Path):
         process, _ = miku.running_editor()
         if process:
-            raise miku.MikuError(tr("Vocaloid est ouvert, et Windows n'en accepte qu'un à la fois. Ferme-le pour écouter ici, "
-                                    "ou crée la phrase et lance la lecture dans Vocaloid.",
-                                    "Vocaloid is open, and Windows only allows one at a time. Close it to listen here, "
-                                    "or create the sentence and press play in Vocaloid."))
+            raise miku.MikuError(tr("Vocaloid est ouvert, et Windows n'en accepte qu'un à la fois. Ferme-le, puis réessaie.",
+                                    "Vocaloid is open, and Windows only allows one at a time. Close it, then try again."))
         sound = project.with_suffix(".wav")
         return sound, self.voice.render(project, sound)
 
@@ -679,6 +682,41 @@ class App(ctk.CTk):
         self.sound = self.asked, *result
         if not self.leaving:
             self.start_sound()
+
+    def export_wav(self):
+        """Le même son que « Écouter », dans un fichier choisi."""
+        text = "" if self.job else self.written()
+        self.target = text and self.ask_file(
+            filedialog.asksaveasfilename, tr("Exporter le son", "Export the sound"), defaultextension=".wav",
+            filetypes=[(tr("Son WAV", "WAV sound"), "*.wav")], initialfile=miku.file_stem(text) + ".wav")
+        if not self.target:
+            return
+        if self.sound and self.sound[0] == self.settings():
+            self.keep_sound()                       # déjà calculé pour l'écoute
+        else:
+            self.make_sound("export")
+
+    def after_export(self, job, result):
+        if isinstance(result, Exception):
+            self.finish(error=result)
+        else:
+            self.background("exported", self.render, job[2])
+
+    def after_exported(self, job, result):
+        if isinstance(result, Exception):
+            self.finish(error=result)
+            return
+        self.sound = self.asked, *result
+        self.keep_sound()
+
+    def keep_sound(self):
+        error = None
+        try:
+            shutil.copyfile(self.sound[1], self.target)
+        except OSError as e:
+            error = miku.MikuError(tr(f"Impossible d'écrire « {self.target.name} » ({e.strerror}).",
+                                      f"Cannot write “{self.target.name}” ({e.strerror})."))
+        self.finish(tr(f"Exporté : « {self.target.name} ».", f"Exported: “{self.target.name}”."), error)
 
     def start_sound(self):
         winsound.PlaySound(str(self.sound[1]), winsound.SND_FILENAME | winsound.SND_ASYNC | winsound.SND_NODEFAULT)
@@ -698,8 +736,8 @@ class App(ctk.CTk):
 
     def ask_file(self, dialog, title: str, **options) -> Path | None:
         folder = miku.output_dir()
-        name = dialog(parent=self, title=title, initialdir=folder if folder.is_dir() else None, defaultextension=".vsqx",
-                      filetypes=[(tr("Projet Vocaloid 3", "Vocaloid 3 project"), "*.vsqx")], **options)
+        options = dict(defaultextension=".vsqx", filetypes=[(tr("Projet Vocaloid 3", "Vocaloid 3 project"), "*.vsqx")]) | options
+        name = dialog(parent=self, title=title, initialdir=folder if folder.is_dir() else None, **options)
         return Path(name) if name else None
 
     def written(self) -> str:
@@ -848,7 +886,7 @@ class App(ctk.CTk):
     def leave(self):
         """Fermeture. Si Vocaloid est en train de s'ouvrir, la fenêtre disparaît mais finit son travail."""
         self.remember()
-        if self.job in ("create", "save", "add", "update"):
+        if self.job in ("create", "save", "export", "add", "update"):
             self.leaving = True
             self.withdraw()
         else:

@@ -81,8 +81,8 @@ class _Editor:
     def __init__(self, desktop, name: str, job, path: Path):
         exe = editor_path()
         if "TINY" not in exe.name.upper():
-            raise MikuError(tr("L'écoute a besoin de Tiny VOCALOID3. Utilise « Créer dans Vocaloid ».",
-                               "Listening needs Tiny VOCALOID3. Use “Create in Vocaloid”."))
+            raise MikuError(tr("L'écoute et l'export WAV ont besoin de Tiny VOCALOID3. Utilise « Créer dans Vocaloid ».",
+                               "Listening and WAV export need Tiny VOCALOID3. Use “Create in Vocaloid”."))
         startup, self.info = _Startup(desktop=name), _Process()
         startup.cb = ctypes.sizeof(startup)
         _kernel32.SetDllDirectoryW(None)                    # version .exe : ne pas prêter nos DLL à Vocaloid

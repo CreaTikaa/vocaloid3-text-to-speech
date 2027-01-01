@@ -1,5 +1,5 @@
-﻿MikuSpeak 1.2.2
-===============
+﻿MikuSpeak 1.3
+=============
 
 Tu écris une phrase en français, en anglais ou dans les deux, et Hatsune Miku la dit dans Vocaloid 3.
 English text below.
@@ -17,8 +17,8 @@ Comment faire
 1. Mets « MikuSpeak.exe » où tu veux, puis double-clique dessus. Il n'y a rien à installer.
 2. Écris ta phrase, en français, en anglais ou dans les deux. Ses notes s'affichent pendant que tu écris.
    Les mots anglais sont en violet. Si un mot est dans la mauvaise langue, clique dessus dans les notes.
-3. Choisis la mélodie. « Parlée » suit l'intonation d'une voix : une question monte à la fin. « Notes à plat » met toutes les syllabes
-   à la même hauteur, et tu dessines la mélodie dans Vocaloid.
+3. Choisis la mélodie. « Parlée » suit l'intonation d'une voix : une question monte à la fin,
+   une phrase affirmative aussi, mais à peine. « Notes à plat » met toutes les syllabes à la même hauteur, et tu dessines la mélodie dans Vocaloid.
 4. Règle la vitesse, la hauteur et l'espace entre les mots.
    Un double-clic sur un curseur le remet à sa position de départ.
 5. « Écouter » joue la phrase sans ouvrir Vocaloid. « Créer dans Vocaloid » (Ctrl+Entrée) l'ouvre dedans.
@@ -28,6 +28,7 @@ La première écoute prend une dizaine de secondes, les suivantes moins de cinq.
 au bout de 30 secondes. D'ici là, ouvrir Vocaloid à la main peut ne rien faire.
 
 « Enregistrer sous » garde la phrase et ses réglages, et « Ouvrir » les retrouve.
+« Exporter en WAV » enregistre le son dans un fichier, avec le même Vocaloid invisible que « Écouter ».
 « Ajouter à un projet » met la phrase après la dernière note d'un projet Vocaloid 3 qui utilise la voix
 Hatsune Miku V3 English. L'ancienne version du projet reste à côté, en « .bak ».
 
@@ -91,8 +92,8 @@ How to use it
 1. Put "MikuSpeak.exe" anywhere you like and double-click it. There is nothing to install.
 2. Write your sentence, in French, in English or in both. Its notes appear while you type.
    English words are purple. If a word is in the wrong language, click it in the notes.
-3. Choose the melody. "Spoken" follows the intonation of a voice: a question rises at the end. "Flat notes" puts every syllable
-   at the same pitch, and you draw the melody in Vocaloid.
+3. Choose the melody. "Spoken" follows the intonation of a voice: a question rises at the end,
+   and a statement does too, very slightly. "Flat notes" puts every syllable at the same pitch, and you draw the melody in Vocaloid.
 4. Set the speed, the pitch and the space between words.
    Double-click a slider to put it back where it was at first.
 5. "Listen" plays the sentence without opening Vocaloid. "Create in Vocaloid" (Ctrl+Enter) opens it there.
@@ -102,6 +103,7 @@ The first time takes about ten seconds, the next ones less than five. The invisi
 after 30 seconds. Until then, opening Vocaloid by hand may do nothing.
 
 "Save as" keeps the sentence and its settings, and "Open" brings them back.
+"Export as WAV" saves the sound to a file, with the same invisible Vocaloid as "Listen".
 "Add to a project" puts the sentence after the last note of a Vocaloid 3 project that uses the
 Hatsune Miku V3 English voice. The previous version of the project stays next to it, as ".bak".
 
